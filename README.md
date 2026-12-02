@@ -1,598 +1,241 @@
-# RL-Based Parameter Control for Force-Directed Graph Layouts
+# FR-SARL: Reinforcement-learning parameter control for force-directed graph layouts
 
-This project develops a **single-agent reinforcement learning (SARL) framework** for automatic parameter control in force-directed graph drawing algorithms.
+A PPO agent that tunes the Fruchterman–Reingold layout algorithm while it runs, so the
+algorithm's settings suit each graph. Code for Part II of an MSc thesis (Brock University, 2026).
 
-The main idea is simple:
+## The problem
 
-> Given an arbitrary graph and an evolving layout, a reinforcement learning agent learns how to adjust force-directed layout parameters so that the final drawing becomes more aesthetically pleasing.
+Force-directed layout algorithms such as Fruchterman–Reingold (FR) draw a graph by simulating
+spring and repulsion forces. Their output depends heavily on a few parameters: the ideal edge
+length `k`, the temperature (how far nodes may move) and the cooling rate. A fixed setting that
+draws one graph well can draw another badly, because graphs differ in size, density and
+structure. FR-SARL treats tuning as a control problem. A single PPO agent watches the graph and
+the evolving layout, and between blocks of FR iterations it adjusts `k`, temperature and cooling
+rate. **The agent never moves nodes itself.** FR still does all the drawing, and the agent only
+changes the settings FR runs with.
 
-The agent does **not** move graph nodes directly. Instead, it controls layout parameters such as:
+## Results
 
-* ideal edge length / spacing parameter `k`
-* temperature
-* cooling rate
+Mean layout-score improvement (final score minus initial score; higher is better), as published
+in the thesis:
 
-The force-directed algorithm remains responsible for moving the nodes.
+| Test split | FR-SARL (PPO) | Default FR | Best fixed action |
+|---|---:|---:|---:|
+| Seen-test | **0.1858** | 0.1718 | 0.1756 |
+| Unseen-size | **0.1594** | 0.1464 | 0.1500 |
+| Unseen-family | **0.1131** | 0.1070 | 0.1129 |
 
----
+- 5 independently trained models (seeds 2026–2030), 210 synthetic graphs from 8 families,
+  30 episodes per split per model, 100 FR iterations per episode.
+- The best fixed action is chosen after evaluation, separately for each split (out of 21 fixed
+  actions), so it is an optimistic baseline.
+- Results are descriptive: no paired statistical tests or ablations yet.
+- Source: [`outputs/experiments/fr_sarl_v1/aggregate/fr_sarl_v1_aggregate_summary.csv`](outputs/experiments/fr_sarl_v1/aggregate/fr_sarl_v1_aggregate_summary.csv).
+  Everything under `outputs/experiments/fr_sarl_v1/` is frozen at tag `v1.0-thesis`.
 
-## 1. Motivation
+![Initial layout, default FR, random policy, best fixed action and PPO on one graph from each test split](outputs/experiments/fr_sarl_v1/figures/figure_4_combined_test_visual_grid/figure_4_combined_test_visual_grid.png)
 
-Force-directed graph drawing algorithms are widely used because they are intuitive and visually effective. However, their output is sensitive to:
+*One graph from each test split (rows), drawn from the same initial layout (left) by default FR,
+a random policy, the best fixed action and PPO. Each panel shows its layout score and the change
+Δ from the initial layout. These are single examples from the seed-2026 model, not averages; in
+the seen-test row the best fixed action scores slightly higher than PPO.*
 
-* parameter settings
-* graph structure
-* initial layout
-* graph size
-* graph density
-* number of iterations
+## Architecture
 
-A parameter setting that works well for one graph may not work well for another graph. Therefore, this project investigates whether reinforcement learning can automatically learn graph-aware and layout-aware parameter control policies.
-
----
-
-## 2. Current Research Direction
-
-This framework formulates force-directed parameter tuning as a SARL problem.
-
-At each macro-step:
-
-1. A graph layout is observed.
-2. The RL agent selects a parameter-control action.
-3. The force-directed algorithm runs for several iterations using the updated parameters.
-4. Layout quality is evaluated.
-5. A reward is computed based on layout improvement.
-6. The process repeats until the episode ends.
-
-The goal is to learn a policy that generalizes across graph families and graph sizes.
-
----
-
-## 3. Framework Overview
-
-The implemented framework contains the following major components:
-
-```text
-graph dataset
-    ↓
-force-directed algorithm
-    ↓
-layout-quality metrics
-    ↓
-state builder
-    ↓
-RL action space
-    ↓
-reward function
-    ↓
-Gymnasium environment
-    ↓
-PPO training and evaluation
-    ↓
-baseline and visual comparison
-```
-
----
-
-## 4. Implemented Components
-
-### 4.1 Graph Dataset Layer
-
-The graph-data layer supports synthetic graph generation, saving, loading, and dataset splitting.
-
-Implemented graph families include:
-
-* Erdős–Rényi graphs
-* Barabási–Albert graphs
-* Watts–Strogatz graphs
-* trees
-* grid graphs
-* bipartite graphs
-* random geometric graphs
-* clustered/community graphs
-
-The dataset is divided into:
+The core is a Gymnasium environment. Each episode loads one graph and a random initial layout,
+then runs 5 macro-steps. At each step the agent picks one of 21 discrete actions (for example
+`small_increase_k`, `reheat_layout` or `reset_cooling_rate_to_default`), the environment applies
+it to the FR parameters, runs 20 FR iterations, and scores the new layout. The observation (141
+values) combines handcrafted graph descriptors, a spectral graph embedding, the current
+parameters, the layout-quality scores and their recent changes, convergence and crossing
+statistics, and the recent action history. The layout score is a weighted mix of crossings
+(0.35), angular resolution (0.25), edge-length variation (0.20) and node separation (0.20). The
+reward is its improvement, with penalties for over-expansion and repetitive actions and a
+terminal-quality bonus. Training uses Stable-Baselines3 PPO.
 
 ```text
-train
-val
-test_seen
-test_unseen_size
-test_unseen_family
+graph_data/         synthetic graphs (8 families) + train/val/test splits
+      │
+      ▼
+envs/  ForceDirectedParameterControlEnv  (gymnasium.Env)
+ ├── algorithms/fruchterman_reingold/   runs FR iterations with the current k, temperature, cooling
+ ├── actions/                           21 discrete parameter-control actions
+ ├── states/ + features/                graph, layout, dynamics, conflict and history features → observation
+ ├── metrics/                           crossings, angular resolution, edge lengths, node separation → layout score
+ └── rewards/                           improvement in layout score (+ penalties / terminal bonus)
+      │
+      ▼
+agents/              PPO trainer and evaluator (Stable-Baselines3)
+experiments/         thesis pipeline: multi-seed training, evaluation, figures
+visualization/       layout drawing and comparison plots
 ```
 
-This allows us to evaluate whether the learned policy generalizes beyond the training distribution.
+## Quick start
 
----
+Tested with Python 3.14 and numpy 2.4.6, networkx 3.6.1, matplotlib 3.11.0, PyYAML 6.0.3,
+gymnasium 1.3.0, stable-baselines3 2.9.0, torch 2.12.0 and tensorboard 2.20.0.
+`requirements.txt` is not pinned yet (planned for Stage B).
 
-### 4.2 Force-Directed Algorithm Layer
+> **Warning: run these in a separate clone.** Until Stage B, the dataset builder, the
+> evaluation and visual scripts, and four of the tests write into tracked files, including the
+> frozen thesis results in `outputs/experiments/fr_sarl_v1/`. Running them in your working copy
+> will overwrite those files.
 
-The current implementation uses a pure Fruchterman-Reingold-style force-directed algorithm.
+### Setup
 
-The controllable parameters are:
+Windows (PowerShell):
 
-```text
-k
-temperature
-cooling_rate
+```powershell
+py -3.14 -m venv .venv
+.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 ```
 
-The project is structured so that other force-directed algorithms can be added later using the same interface.
+Linux/macOS:
 
----
-
-### 4.3 Layout-Quality Metrics
-
-The framework currently evaluates graph layouts using four core aesthetic metrics:
-
-1. **Crossing count**
-2. **Angular resolution**
-3. **Edge-length variation**
-4. **Node separation**
-
-These are combined into a normalized layout score.
-
-The crossing metric was updated to use a more standard crossing upper-bound normalization that excludes adjacent edge pairs from the possible crossing count.
-
----
-
-### 4.4 Static Graph Representation
-
-The state includes graph-level structural information.
-
-Implemented static features include:
-
-* number of nodes
-* number of edges
-* density
-* degree statistics
-* degree entropy
-* leaf fraction
-* hub fraction
-* clustering coefficient
-* transitivity
-* average shortest path length
-* graph diameter
-* global efficiency
-* tree indicator
-* bipartite indicator
-* planarity indicator
-* core-number statistics
-* degree assortativity
-* modularity approximation
-
-A compact spectral graph embedding is also included using adjacency and Laplacian spectral summaries.
-
----
-
-### 4.5 Dynamic Layout-State Representation
-
-The state also includes dynamic layout information, such as:
-
-* current layout-quality scores
-* crossing distribution
-* node-separation condition
-* edge-length condition
-* layout movement and convergence indicators
-* recent score changes
-* recent action history
-
-This makes the state graph-aware, layout-aware, dynamics-aware, conflict-aware, and history-aware.
-
----
-
-### 4.6 Final SARL State
-
-The final observation vector is:
-
-```text
-s_t = [
-    G_h,
-    G_e,
-    P_t,
-    A_t,
-    ΔA_t,
-    D_t,
-    C_t,
-    H_t
-]
+```bash
+python3.14 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
 ```
 
-where:
+Run every command from the repository root. Modules use absolute imports, so run them with
+`python -m`.
 
-| Symbol | Meaning                               |
-| ------ | ------------------------------------- |
-| `G_h`  | handcrafted graph descriptors         |
-| `G_e`  | compact graph embedding               |
-| `P_t`  | current algorithm-parameter state     |
-| `A_t`  | current layout-quality state          |
-| `ΔA_t` | recent layout-quality change          |
-| `D_t`  | layout dynamics and convergence state |
-| `C_t`  | crossing/conflict distribution        |
-| `H_t`  | recent action history                 |
+> On Linux and macOS, graph loading currently fails, because `data/metadata/dataset_metadata.csv`
+> stores Windows-style paths (`data\processed\...`). Rebuilding the dataset on your machine
+> writes a new index file with paths that work there. A proper fix is planned for Stage B.
 
----
-
-### 4.7 Parameter-Control Action Space
-
-The action space is discrete and parameter-based.
-
-The agent can choose actions such as:
-
-```text
-no_change
-small_increase_k
-small_decrease_k
-large_increase_k
-large_decrease_k
-small_increase_temperature
-small_decrease_temperature
-large_increase_temperature
-large_decrease_temperature
-small_increase_cooling_rate
-small_decrease_cooling_rate
-large_increase_cooling_rate
-large_decrease_cooling_rate
-expand_and_explore
-expand_and_stabilize
-compress_and_stabilize
-reheat_layout
-cool_down_layout
-reset_k_to_default
-reset_temperature_to_default
-reset_cooling_rate_to_default
-```
-
-The agent only changes parameters. It does not directly move nodes.
-
----
-
-### 4.8 Reward Function
-
-The reward function is based on balanced layout-quality improvement.
-
-It considers:
-
-* crossing-score improvement
-* angular-resolution improvement
-* edge-length-score improvement
-* node-separation improvement
-* excessive expansion penalty
-* repeated-action penalty
-* small action-change penalty
-* terminal layout-quality bonus
-
-This reward is designed to avoid degenerate behavior such as repeatedly increasing or decreasing one parameter without meaningful layout improvement.
-
----
-
-### 4.9 Gymnasium Environment
-
-A complete Gymnasium-compatible environment has been implemented.
-
-Each episode corresponds to one graph-layout optimization process.
-
-At each step:
-
-```text
-agent selects parameter action
-→ parameters are updated
-→ force-directed algorithm runs
-→ layout metrics are computed
-→ reward is computed
-→ next state is returned
-```
-
-This environment is compatible with Stable-Baselines3 PPO.
-
----
-
-## 5. PPO Training and Evaluation
-
-The first PPO training pipeline has been implemented using Stable-Baselines3.
-
-The current training/evaluation setup supports:
-
-* PPO training
-* PPO model saving/loading
-* validation evaluation
-* random-policy evaluation
-* fixed-action baseline evaluation
-* no-change/default-FR baseline evaluation
-* visual comparison of layouts
-
----
-
-## 6. Baselines
-
-The framework currently compares PPO against:
-
-| Baseline                  | Description                                                |
-| ------------------------- | ---------------------------------------------------------- |
-| `no_change`               | Default force-directed algorithm with no parameter changes |
-| `random`                  | Random parameter-control actions                           |
-| `fixed::large_decrease_k` | Always apply `large_decrease_k`                            |
-| `ppo`                     | Learned PPO policy                                         |
-
-The `no_change` baseline is important because it represents the default force-directed algorithm behavior.
-
----
-
-## 7. Current Diagnostic Findings
-
-Early debug training showed policy collapse, where PPO selected only:
-
-```text
-large_decrease_k
-```
-
-After longer training, the PPO policy became more meaningful and began selecting actions such as:
-
-```text
-large_increase_k
-reset_temperature_to_default
-reset_cooling_rate_to_default
-```
-
-This indicates that the policy is no longer simply copying a fixed action.
-
-Current diagnostic results show that PPO is promising and ready for systematic experimental evaluation, but final claims require larger multi-seed experiments.
-
----
-
-## 8. Visual Diagnostic Comparison
-
-Step 13 added visual comparison of layout outputs.
-
-Each visual comparison uses the same graph and same initial layout seed across policies.
-
-The comparison includes:
-
-```text
-Initial layout
-No-change/default FR
-Random policy
-Fixed large_decrease_k
-PPO policy
-```
-
-Example visual outputs are saved in:
-
-```text
-outputs/visuals/
-```
-
-Example figure paths:
-
-```text
-outputs/visuals/policy_visual_comparison_graph_0_val__erdos_renyi__small__idx0000__seed202026.png
-outputs/visuals/policy_visual_comparison_graph_1_val__erdos_renyi__small__idx0001__seed202027.png
-outputs/visuals/policy_visual_comparison_graph_2_val__erdos_renyi__small__idx0002__seed202028.png
-```
-
-Example visual comparison:
-
-![Policy comparison graph 0](outputs/visuals/policy_visual_comparison_graph_0_val__erdos_renyi__small__idx0000__seed202026.png)
-
-![Policy comparison graph 1](outputs/visuals/policy_visual_comparison_graph_1_val__erdos_renyi__small__idx0001__seed202027.png)
-
-![Policy comparison graph 2](outputs/visuals/policy_visual_comparison_graph_2_val__erdos_renyi__small__idx0002__seed202028.png)
-
----
-
-## 9. Project Structure
-
-```text
-rl_fd_parameter_control/
-│
-├── actions/
-│   ├── base_action_space.py
-│   ├── parameter_actions.py
-│   └── action_registry.py
-│
-├── agents/
-│   ├── ppo_trainer.py
-│   └── evaluator.py
-│
-├── algorithms/
-│   ├── base.py
-│   └── fruchterman_reingold.py
-│
-├── data/
-│   ├── metadata/
-│   └── processed/
-│
-├── envs/
-│   ├── fd_param_control_env.py
-│   ├── env_factory.py
-│   └── layout_context.py
-│
-├── experiments/
-│   ├── train.py
-│   ├── evaluate.py
-│   ├── compare_baselines.py
-│   └── visual_compare.py
-│
-├── features/
-│   ├── graph_features.py
-│   ├── graph_embedding.py
-│   ├── layout_features.py
-│   ├── dynamics_features.py
-│   ├── conflict_features.py
-│   ├── history_features.py
-│   └── normalizers.py
-│
-├── graph_data/
-│   ├── generators.py
-│   ├── splits.py
-│   ├── io.py
-│   └── dataset_builder.py
-│
-├── metrics/
-│   ├── crossings.py
-│   ├── angular_resolution.py
-│   ├── edge_lengths.py
-│   ├── node_separation.py
-│   ├── layout_quality.py
-│   └── layout_score.py
-│
-├── rewards/
-│   ├── base_reward.py
-│   ├── aesthetic_delta_reward.py
-│   └── reward_registry.py
-│
-├── states/
-│   ├── state_schema.py
-│   ├── state_builder.py
-│   └── state_registry.py
-│
-├── tests/
-│   ├── test_graph_data.py
-│   ├── test_graph_features.py
-│   ├── test_dynamic_features.py
-│   ├── test_state_builder.py
-│   ├── test_action_space.py
-│   ├── test_reward.py
-│   ├── test_environment.py
-│   ├── test_ppo_training.py
-│   ├── test_baseline_evaluation.py
-│   └── test_visual_comparison.py
-│
-├── visualization/
-│   ├── layout_runner.py
-│   ├── layout_plotter.py
-│   └── compare_policies.py
-│
-├── requirements.txt
-└── README.md
-```
-
----
-
-## 10. How to Run
-
-### 10.1 Build the graph dataset
+### Build the dataset
 
 ```bash
 python -m graph_data.dataset_builder
 ```
 
-### 10.2 Test the main components
+This generates the 210 graphs into `data/processed/graphs/` and the index into
+`data/metadata/dataset_metadata.csv`. Both are overwritten.
+
+### Train
 
 ```bash
-python -m tests.test_graph_data
+python -m experiments.run_fr_multiseed_training
+```
+
+This trains one PPO model (100k timesteps) for each seed 2026–2030, using the settings in
+[`experiments/fr_experiment_settings.py`](experiments/fr_experiment_settings.py). A seed is
+skipped if its model already exists in `outputs/experiments/fr_sarl_v1/models/`.
+
+### Evaluate
+
+```bash
+python -m experiments.run_fr_multiseed_evaluation
+python -m experiments.generate_fr_visual_examples
+```
+
+Each model is evaluated on `val`, `test_seen`, `test_unseen_size` and `test_unseen_family`,
+against default FR, a random policy and all 21 fixed actions. The scripts write per-seed CSVs,
+the aggregate summary and visual examples.
+
+### Tests
+
+Each test module is a standalone script. Run it with `python -m tests.<module>`. pytest currently
+collects only some of them (conversion planned for Stage B).
+
+| Module | What it checks | Side effects |
+|---|---|---|
+| `test_action_space` | action definitions and parameter updates | none |
+| `test_algorithm_interface` | FR algorithm interface | none |
+| `test_layout_context` | layout context state | none |
+| `test_metrics` | layout-quality metrics | none |
+| `test_graph_features` | static graph features | none |
+| `test_dynamic_features` | dynamic layout features | none |
+| `test_state_builder` | observation construction (141 values) | none |
+| `test_reward` | reward function | none |
+| `test_graph_data` | graph generation and dataset building | writes into `data/` |
+| `test_environment` | Gymnasium environment | writes into `data/` |
+| `test_baseline_evaluation` | baseline evaluation | writes into `data/` |
+| `test_visual_comparison` | visual comparison | writes into `data/` and `outputs/` |
+| `test_ppo_training` | short PPO training run (128 timesteps) | **trains PPO**; writes into `data/` and overwrites a tracked model and CSV in `outputs/`; not run by default |
+
+Tests with no side effects:
+
+```bash
+python -m tests.test_action_space
+python -m tests.test_algorithm_interface
+python -m tests.test_layout_context
+python -m tests.test_metrics
 python -m tests.test_graph_features
 python -m tests.test_dynamic_features
 python -m tests.test_state_builder
-python -m tests.test_action_space
 python -m tests.test_reward
+```
+
+Tests that write into the repository (run them in a separate clone):
+
+```bash
+python -m tests.test_graph_data
 python -m tests.test_environment
+python -m tests.test_baseline_evaluation
+python -m tests.test_visual_comparison
+python -m tests.test_ppo_training
 ```
 
-### 10.3 Train PPO
+## Limitations
 
-```bash
-python -m experiments.train
+**Research**
+- The results are descriptive: means over 5 seeds, with no paired significance tests and no
+  ablations yet.
+- PPO's lead over the best fixed action is small, and on unseen-family it is 0.0002. The best
+  fixed action is picked after evaluation, so it is an optimistic baseline that could not be
+  picked in advance.
+- All graphs are synthetic and small (7–150 nodes). The unseen-family split covers only two
+  families (random geometric and clustered).
+- Only Fruchterman–Reingold is controlled so far.
+
+**Engineering** (planned for Stage B)
+- Dependencies are not pinned, and the dataset index uses Windows-only paths.
+- The tests are scripts, and several write into tracked files.
+- The YAML files in `config/` are empty; settings live in Python dataclasses.
+- Package names (`utils`, `metrics`, `features`) are generic, and paths are relative to the
+  folder you run from.
+- Metrics and FR run in pure Python with O(n²) pairwise loops. This is fine at thesis sizes but
+  slow for large graphs.
+- The environment only loads graphs listed in the dataset index (as pickles), so it cannot yet
+  take an arbitrary new graph.
+
+## Roadmap
+
+- **Stage B, software engineering:** `pyproject.toml`, pinned dependencies, pytest with temp-dir
+  fixtures, a config file and CLI, cross-platform paths, lint and type checks, CI. The thesis
+  models move to a GitHub Release asset attached to `v1.0-thesis`.
+- **Stage C, ML engineering:** MLflow experiment tracking, a FastAPI endpoint (graph in →
+  layout and parameter trace out), a Docker image, CI/CD.
+- **Stage D, post-thesis experiments:** new runs such as significance tests and ablations, always
+  labelled `post-thesis` and stored separately from the frozen `fr_sarl_v1` results.
+
+## Citation
+
+If you use this code, please cite the thesis:
+
+> Kazi Nishat Anwar. *Adaptive Force-Directed Graph Drawing: Structure-Aware Methods and
+> Reinforcement Learning-Based Parameter Control.* MSc thesis, Brock University, 2026.
+> https://hdl.handle.net/10464/20857
+
+```bibtex
+@mastersthesis{anwar2026adaptive,
+  author = {Kazi Nishat Anwar},
+  title  = {Adaptive Force-Directed Graph Drawing: Structure-Aware Methods and
+            Reinforcement Learning-Based Parameter Control},
+  school = {Brock University},
+  year   = {2026},
+  url    = {https://hdl.handle.net/10464/20857}
+}
 ```
 
-### 10.4 Evaluate PPO
+The code used for the thesis results is tagged
+[`v1.0-thesis`](https://github.com/KNA19/rl_fd_parameter_control/tree/v1.0-thesis) (commit `3e4b6c0`). GitHub also offers a "Cite this
+repository" button, generated from [`CITATION.cff`](CITATION.cff).
 
-```bash
-python -m experiments.evaluate
-```
+## License
 
-### 10.5 Compare against baselines
-
-```bash
-python -m experiments.compare_baselines
-```
-
-### 10.6 Generate visual comparisons
-
-```bash
-python -m experiments.visual_compare
-```
-
----
-
-## 11. Current Status
-
-The framework has completed the core development phase.
-
-Completed:
-
-* graph dataset generation
-* force-directed algorithm interface
-* layout-quality metrics
-* static graph features
-* spectral graph embedding
-* dynamic layout features
-* final SARL state builder
-* multi-scale parameter-control action space
-* balanced aesthetic reward
-* Gymnasium environment
-* PPO training pipeline
-* baseline comparison
-* visual diagnostic comparison
-
-Current status:
-
-> The project is ready to move into systematic actual experiments.
-
-The next phase should train and evaluate multiple PPO models across random seeds and dataset splits.
-
----
-
-## 12. Next Experimental Phase
-
-The next planned experiments should include:
-
-1. Train PPO with multiple random seeds.
-2. Evaluate on:
-
-   * validation graphs
-   * seen-family test graphs
-   * unseen-size test graphs
-   * unseen-family test graphs
-3. Compare against:
-
-   * no-change/default FR
-   * random policy
-   * fixed-action policies
-4. Report:
-
-   * mean final layout score
-   * mean layout-score improvement
-   * standard deviation
-   * action distribution
-   * family-wise performance
-   * visual examples
-5. Perform ablation studies:
-
-   * without graph embedding
-   * without history features
-   * without conflict features
-   * without dynamics features
-
----
-
-## 13. Research Contribution
-
-The main contribution of this project is a general SARL-based framework for parameter control in force-directed graph layout algorithms.
-
-Unlike node-level MARL graph drawing methods, this framework:
-
-* uses one global RL agent
-* controls algorithm parameters instead of moving nodes directly
-* preserves the force-directed layout mechanism
-* uses graph-aware and layout-aware state representation
-* supports graph-family and graph-size generalization evaluation
-* can be extended to multiple force-directed algorithms
-
----
-
-## 14. Notes
-
-This repository is currently under active development.
-
-The current implementation focuses on Pure Fruchterman-Reingold parameter control. The framework is designed to support additional force-directed algorithms in future experiments.
+[MIT](LICENSE) © 2026 Kazi Nishat Anwar
