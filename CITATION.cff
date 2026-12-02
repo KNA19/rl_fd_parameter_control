@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the MSc thesis it accompanies."
+title: "FR-SARL: Reinforcement-learning parameter control for force-directed graph layouts"
+type: software
+authors:
+  - family-names: Anwar
+    given-names: Kazi Nishat
+license: MIT
+repository-code: "https://github.com/KNA19/rl_fd_parameter_control"
+version: "1.0-thesis"
+preferred-citation:
+  type: thesis
+  thesis-type: "MSc thesis"
+  title: "Adaptive Force-Directed Graph Drawing: Structure-Aware Methods and Reinforcement Learning-Based Parameter Control"
+  authors:
+    - family-names: Anwar
+      given-names: Kazi Nishat
+  institution:
+    name: Brock University
+  year: 2026
+  url: "https://hdl.handle.net/10464/20857"
