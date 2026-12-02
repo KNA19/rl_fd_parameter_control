@@ -1,11 +1,57 @@
-.venv/
+# --- Python ---------------------------------------------------------------
 __pycache__/
-*.pyc
+*.py[cod]
+*$py.class
+*.so
 
+# Packaging / build
+/build/
+/dist/
+*.egg-info/
+.eggs/
+pip-wheel-metadata/
+
+# Virtual environments (anchored to the repo root so config/env/ is not hit)
+.venv/
+/venv/
+/env/
+/ENV/
+
+# Environment variables (commit only a .env.example)
+.env
+.env.*
+!.env.example
+
+# Test, coverage and type-check caches
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+.mypy_cache/
+.ruff_cache/
+.pyre/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# --- Experiment tracking ----------------------------------------------------
+mlruns/
+mlartifacts/
+wandb/
+/runs/
+
+# --- Project data -----------------------------------------------------------
+# Note: some files under these paths were committed before these rules and
+# are still tracked; Stage B decides what to do with them.
 data/processed/
 data/metadata/test_*
 
 archived_results/
 
-.DS_Store
+# --- Editors and OS ---------------------------------------------------------
 .vscode/
+.idea/
+.DS_Store
+Thumbs.db
