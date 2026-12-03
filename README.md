@@ -45,7 +45,7 @@ the seen-test row the best fixed action scores slightly higher than PPO.*
 The core is a Gymnasium environment. Each episode loads one graph and a random initial layout,
 then runs 5 macro-steps. At each step the agent picks one of 21 discrete actions (for example
 `small_increase_k`, `reheat_layout` or `reset_cooling_rate_to_default`), the environment applies
-it to the FR parameters, runs 20 FR iterations, and scores the new layout. The observation (141
+it to the FR parameters, runs 20 FR iterations, and scores the new layout. The observation (145
 values) combines handcrafted graph descriptors, a spectral graph embedding, the current
 parameters, the layout-quality scores and their recent changes, convergence and crossing
 statistics, and the recent action history. The layout score is a weighted mix of crossings
@@ -149,7 +149,7 @@ collects only some of them (conversion planned for Stage B).
 | `test_metrics` | layout-quality metrics | none |
 | `test_graph_features` | static graph features | none |
 | `test_dynamic_features` | dynamic layout features | none |
-| `test_state_builder` | observation construction (141 values) | none |
+| `test_state_builder` | observation construction | none |
 | `test_reward` | reward function | none |
 | `test_graph_data` | graph generation and dataset building | writes into `data/` |
 | `test_environment` | Gymnasium environment | writes into `data/` |

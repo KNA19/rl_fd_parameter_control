@@ -16,6 +16,10 @@ All notable changes to this project are listed here. The format follows
 ### Removed
 - Compiled `__pycache__` files removed from version control (they remain ignored locally).
 
+### Fixed
+- README: the observation size of the thesis models is 145 values, not 141. The 141 came from
+  `test_state_builder`, which uses a shorter action list.
+
 ## [v1.0-thesis] - commit `3e4b6c0`
 
 Code version used for the MSc thesis results (Brock University, 2026). Results for the
