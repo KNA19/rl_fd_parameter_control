@@ -43,6 +43,10 @@ class VisualComparisonConfig:
 
     include_ppo: bool = True
 
+    # Optional result label (e.g. "post-thesis"): prefixes figure file names and is
+    # added to figure titles. Empty keeps the original names and titles.
+    label: str = ""
+
 
 def run_visual_comparison(
     config: VisualComparisonConfig,
@@ -69,6 +73,7 @@ def run_visual_comparison(
         )
 
     all_results: List[PolicyLayoutRunResult] = []
+    label_prefix = f"{config.label}_" if config.label else ""
 
     env_config = FDParamControlEnvConfig(
         metadata_path=config.metadata_path,
@@ -138,13 +143,13 @@ def run_visual_comparison(
 
         output_path = (
             Path(config.output_dir)
-            / f"policy_visual_comparison_graph_{graph_index}_{safe_graph_id}.png"
+            / f"{label_prefix}policy_visual_comparison_graph_{graph_index}_{safe_graph_id}.png"
         )
 
         plot_policy_comparison(
             results=results_for_graph,
             output_path=str(output_path),
-            title="Step 13 Visual Diagnostic Comparison",
+            title="Step 13 Visual Diagnostic Comparison" + (f" ({config.label})" if config.label else ""),
         )
 
     save_visual_comparison_summary(

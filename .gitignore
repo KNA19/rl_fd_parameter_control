@@ -60,3 +60,8 @@ Thumbs.db
 # The five fr_sarl_v1 thesis models are attached to the GitHub Release for the
 # v1.0-thesis tag (still in git history). Fetch them with scripts/download_models.py.
 outputs/experiments/fr_sarl_v1/models/*.zip
+
+# --- New results ----------------------------------------------------------------
+# Default output of the frsarl command. Kept out of git until a stage decides
+# which post-thesis results to publish (and where).
+outputs/post-thesis/
