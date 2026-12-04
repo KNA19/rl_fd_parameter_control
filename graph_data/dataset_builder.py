@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import shutil
 from dataclasses import dataclass
-from pathlib import Path
 from typing import List
 
 import networkx as nx
@@ -10,6 +9,7 @@ import networkx as nx
 from graph_data.generators import generate_graph
 from graph_data.io import MetadataRow, save_graph_pickle, save_metadata_csv
 from graph_data.splits import SplitSpec, default_split_specs, sample_node_count
+from utils.paths import ensure_writable, to_project_relative_posix
 
 
 @dataclass(frozen=True)
@@ -72,8 +72,9 @@ def build_dataset(
     if split_specs is None:
         split_specs = default_split_specs()
 
-    graph_root = Path(config.output_graph_dir)
-    metadata_path = Path(config.metadata_path)
+    # Check both targets before anything is deleted or written.
+    graph_root = ensure_writable(config.output_graph_dir)
+    metadata_path = ensure_writable(config.metadata_path)
 
     if config.overwrite:
         if graph_root.exists():
@@ -147,7 +148,7 @@ def build_dataset(
                         "n": str(graph.number_of_nodes()),
                         "m": str(graph.number_of_edges()),
                         "density": f"{graph_density(graph):.8f}",
-                        "graph_path": str(graph_path),
+                        "graph_path": to_project_relative_posix(graph_path),
                     }
 
                     rows.append(row)

@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 import gymnasium as gym
@@ -18,6 +17,7 @@ from graph_data.io import MetadataRow, load_graph_pickle, load_metadata_csv
 from metrics import LayoutQualityEvaluator, LayoutScoreCalculator
 from rewards import BaseRewardFunction, create_reward_function
 from states import StateBuilder, create_state_builder
+from utils.paths import resolve_path
 
 
 InfoDict = Dict[str, Any]
@@ -319,7 +319,7 @@ class ForceDirectedParameterControlEnv(gym.Env):
         metadata_path: str,
         split: str,
     ) -> List[MetadataRow]:
-        path = Path(metadata_path)
+        path = resolve_path(metadata_path)
 
         if not path.exists():
             raise FileNotFoundError(

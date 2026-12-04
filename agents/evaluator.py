@@ -11,7 +11,7 @@ from gymnasium.spaces import Discrete
 from stable_baselines3 import PPO
 
 from envs import FDParamControlEnvConfig, ForceDirectedParameterControlEnv, create_env
-from utils.paths import prepare_output_file
+from utils.paths import prepare_output_file, resolve_path
 
 
 ActionSelector = Callable[
@@ -73,7 +73,7 @@ def load_ppo_model(
     model_path: str,
     env: ForceDirectedParameterControlEnv,
 ) -> PPO:
-    path = Path(model_path)
+    path = resolve_path(model_path)
 
     if not path.exists():
         raise FileNotFoundError(f"PPO model not found: {model_path}")

@@ -9,7 +9,7 @@ from envs import FDParamControlEnvConfig
 from graph_data import DatasetBuildConfig, build_dataset
 from visualization.layout_plotter import plot_policy_comparison
 from visualization.layout_runner import PolicyLayoutRunResult, run_policy_on_graph
-from utils.paths import prepare_output_file
+from utils.paths import prepare_output_file, resolve_path
 
 
 @dataclass(frozen=True)
@@ -56,7 +56,7 @@ def run_visual_comparison(
         metadata_path=config.metadata_path,
     )
 
-    model_exists = Path(config.model_path).exists()
+    model_exists = resolve_path(config.model_path).exists()
 
     if config.include_ppo and not model_exists:
         print(
@@ -226,7 +226,7 @@ def _short_action_summary(
 def _ensure_dataset_exists(
     metadata_path: str,
 ) -> None:
-    if Path(metadata_path).exists():
+    if resolve_path(metadata_path).exists():
         return
 
     print("Dataset metadata not found. Building default dataset first...")
