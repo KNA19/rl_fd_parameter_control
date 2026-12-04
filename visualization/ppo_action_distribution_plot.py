@@ -12,6 +12,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from experiments.fr_experiment_settings import FR_EXPERIMENT_SETTING
+from utils.paths import prepare_output_file
 
 
 SOURCE_FILENAME = "fr_sarl_v1_ppo_action_distribution_by_split.csv"
@@ -159,7 +160,7 @@ def save_aggregated_distribution_csv(
     This version avoids row.update(...) so Pylance does not complain about
     mixing str and float values.
     """
-    output_csv_path.parent.mkdir(parents=True, exist_ok=True)
+    output_csv_path = prepare_output_file(output_csv_path)
 
     fieldnames = ["split"] + list(DISPLAY_CATEGORIES)
 
@@ -191,7 +192,7 @@ def plot_action_distribution_figure(
     """
     Create a 100% stacked horizontal bar chart for the three test splits.
     """
-    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path = prepare_output_file(output_path)
 
     splits = list(SOURCE_SPLITS)
     y_labels = [

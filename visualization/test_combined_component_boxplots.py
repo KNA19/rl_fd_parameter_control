@@ -18,6 +18,7 @@ from stable_baselines3 import PPO
 from agents.evaluator import get_action_id_by_name
 from envs import FDParamControlEnvConfig, ForceDirectedParameterControlEnv, create_env
 from experiments.fr_experiment_settings import FR_EXPERIMENT_SETTING
+from utils.paths import prepare_output_file
 
 
 @dataclass(frozen=True)
@@ -407,7 +408,7 @@ def save_component_data(
     records: Sequence[ComponentImprovementRecord],
     output_csv_path: Path,
 ) -> None:
-    output_csv_path.parent.mkdir(parents=True, exist_ok=True)
+    output_csv_path = prepare_output_file(output_csv_path)
 
     rows = [
         {
@@ -457,7 +458,7 @@ def plot_component_boxplots(
     if not records:
         raise ValueError("No records provided for plotting.")
 
-    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path = prepare_output_file(output_path)
 
     fig, axes = plt.subplots(
         2,

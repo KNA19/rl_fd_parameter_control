@@ -7,6 +7,8 @@ from typing import Dict, Iterable, List
 
 import networkx as nx
 
+from utils.paths import prepare_output_file
+
 
 MetadataRow = Dict[str, str]
 
@@ -19,7 +21,7 @@ def save_graph_pickle(
     Save a NetworkX graph as a pickle file.
     """
     output_path = Path(path)
-    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path = prepare_output_file(output_path)
 
     with open(output_path, "wb") as file:
         pickle.dump(graph, file)
@@ -53,7 +55,7 @@ def save_metadata_csv(
     Save dataset metadata to CSV.
     """
     output_path = Path(path)
-    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path = prepare_output_file(output_path)
 
     row_list = list(rows)
 

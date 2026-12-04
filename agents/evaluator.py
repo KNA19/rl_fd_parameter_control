@@ -11,6 +11,7 @@ from gymnasium.spaces import Discrete
 from stable_baselines3 import PPO
 
 from envs import FDParamControlEnvConfig, ForceDirectedParameterControlEnv, create_env
+from utils.paths import prepare_output_file
 
 
 ActionSelector = Callable[
@@ -357,7 +358,7 @@ def save_evaluation_csv(
     output_csv_path: str,
 ) -> None:
     output_path = Path(output_csv_path)
-    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path = prepare_output_file(output_path)
 
     if not rows:
         return
@@ -382,7 +383,7 @@ def save_comparison_csv(
     Save one-row-per-policy comparison CSV.
     """
     output_path = Path(output_csv_path)
-    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path = prepare_output_file(output_path)
 
     rows = []
 

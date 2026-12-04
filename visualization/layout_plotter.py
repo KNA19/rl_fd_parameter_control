@@ -15,6 +15,7 @@ import numpy as np
 from matplotlib.axes import Axes
 
 from visualization.layout_runner import PolicyLayoutRunResult
+from utils.paths import prepare_output_file
 
 
 PositionDict = Mapping[object, np.ndarray]
@@ -37,7 +38,7 @@ def plot_policy_comparison(
         raise ValueError("At least one result is required for plotting.")
 
     output_file = Path(output_path)
-    output_file.parent.mkdir(parents=True, exist_ok=True)
+    output_file = prepare_output_file(output_file)
 
     reference = results[0]
 

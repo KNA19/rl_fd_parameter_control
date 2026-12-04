@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Any, Dict, Optional, Tuple, cast
 
 from gymnasium.spaces import Box, Discrete
@@ -9,6 +8,7 @@ from stable_baselines3 import PPO
 from stable_baselines3.common.env_checker import check_env
 
 from envs import FDParamControlEnvConfig, ForceDirectedParameterControlEnv, create_env
+from utils.paths import prepare_output_dir, prepare_output_file
 
 
 @dataclass(frozen=True)
@@ -144,13 +144,12 @@ def train_ppo(
 
     observation_dim, num_actions = get_environment_dimensions(env)
 
-    model_output_path = Path(config.model_output_path)
-    model_output_path.parent.mkdir(parents=True, exist_ok=True)
+    model_output_path = prepare_output_file(config.model_output_path)
 
     tensorboard_log = config.tensorboard_log_path
 
     if tensorboard_log is not None:
-        Path(tensorboard_log).mkdir(parents=True, exist_ok=True)
+        tensorboard_log = str(prepare_output_dir(tensorboard_log))
 
     print("\nStarting PPO training...")
     print(f"Training split: {config.split}")

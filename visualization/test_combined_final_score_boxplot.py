@@ -14,6 +14,7 @@ import numpy as np
 from matplotlib.axes import Axes
 
 from experiments.fr_experiment_settings import FR_EXPERIMENT_SETTING
+from utils.paths import prepare_output_file
 
 
 @dataclass(frozen=True)
@@ -205,7 +206,7 @@ def save_combined_test_final_score_data(
     records: Sequence[CombinedTestFinalScoreRecord],
     output_csv_path: Path,
 ) -> None:
-    output_csv_path.parent.mkdir(parents=True, exist_ok=True)
+    output_csv_path = prepare_output_file(output_csv_path)
 
     rows = [
         {
@@ -249,7 +250,7 @@ def plot_combined_test_final_score_boxplot(
     if not records:
         raise ValueError("No records provided for plotting.")
 
-    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path = prepare_output_file(output_path)
 
     fig, axis = plt.subplots(
         1,

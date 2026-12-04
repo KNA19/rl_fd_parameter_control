@@ -9,6 +9,7 @@ from envs import FDParamControlEnvConfig
 from graph_data import DatasetBuildConfig, build_dataset
 from visualization.layout_plotter import plot_policy_comparison
 from visualization.layout_runner import PolicyLayoutRunResult, run_policy_on_graph
+from utils.paths import prepare_output_file
 
 
 @dataclass(frozen=True)
@@ -157,7 +158,7 @@ def save_visual_comparison_summary(
     output_csv_path: str,
 ) -> None:
     output_path = Path(output_csv_path)
-    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path = prepare_output_file(output_path)
 
     rows = []
 
