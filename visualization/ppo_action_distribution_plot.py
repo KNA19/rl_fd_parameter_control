@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import csv
 from pathlib import Path
 from typing import Dict, List
@@ -12,6 +13,10 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from experiments.fr_experiment_settings import FR_EXPERIMENT_SETTING
+from utils.paths import prepare_output_file
+
+
+logger = logging.getLogger(__name__)
 
 
 SOURCE_FILENAME = "fr_sarl_v1_ppo_action_distribution_by_split.csv"
@@ -159,7 +164,7 @@ def save_aggregated_distribution_csv(
     This version avoids row.update(...) so Pylance does not complain about
     mixing str and float values.
     """
-    output_csv_path.parent.mkdir(parents=True, exist_ok=True)
+    output_csv_path = prepare_output_file(output_csv_path)
 
     fieldnames = ["split"] + list(DISPLAY_CATEGORIES)
 
@@ -181,7 +186,7 @@ def save_aggregated_distribution_csv(
 
             writer.writerow(row)
 
-    print(f"Saved aggregated action-distribution CSV to: {output_csv_path}")
+    logger.info(f"Saved aggregated action-distribution CSV to: {output_csv_path}")
 
 
 def plot_action_distribution_figure(
@@ -191,7 +196,7 @@ def plot_action_distribution_figure(
     """
     Create a 100% stacked horizontal bar chart for the three test splits.
     """
-    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path = prepare_output_file(output_path)
 
     splits = list(SOURCE_SPLITS)
     y_labels = [
@@ -280,7 +285,7 @@ def plot_action_distribution_figure(
 
     plt.close(fig)
 
-    print(f"Saved action-distribution figure to: {output_path}")
+    logger.info(f"Saved action-distribution figure to: {output_path}")
 
 
 def generate_fr_sarl_action_distribution_figure() -> None:
@@ -306,14 +311,14 @@ def generate_fr_sarl_action_distribution_figure() -> None:
 
 
 def print_summary(distribution: Dict[str, Dict[str, float]]) -> None:
-    print("\nFR_SARL PPO action-distribution summary")
-    print("---------------------------------------")
+    logger.info("\nFR_SARL PPO action-distribution summary")
+    logger.info("---------------------------------------")
 
     for split in SOURCE_SPLITS:
-        print(f"\nSplit: {split}")
+        logger.info(f"\nSplit: {split}")
 
         for category in DISPLAY_CATEGORIES:
-            print(
+            logger.info(
                 f"  {category:35s}: "
                 f"{distribution[split][category]:6.2f}%"
             )

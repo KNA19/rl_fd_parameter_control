@@ -1,7 +1,7 @@
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Any, Dict, Optional, Tuple, cast
 
 from gymnasium.spaces import Box, Discrete
@@ -9,6 +9,10 @@ from stable_baselines3 import PPO
 from stable_baselines3.common.env_checker import check_env
 
 from envs import FDParamControlEnvConfig, ForceDirectedParameterControlEnv, create_env
+from utils.paths import prepare_output_dir, prepare_output_file
+
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -138,26 +142,25 @@ def train_ppo(
     env = make_training_env(config)
 
     if config.check_environment:
-        print("Checking Gymnasium environment with Stable-Baselines3 check_env()...")
+        logger.info("Checking Gymnasium environment with Stable-Baselines3 check_env()...")
         check_env(env, warn=True)
-        print("Environment check completed.")
+        logger.info("Environment check completed.")
 
     observation_dim, num_actions = get_environment_dimensions(env)
 
-    model_output_path = Path(config.model_output_path)
-    model_output_path.parent.mkdir(parents=True, exist_ok=True)
+    model_output_path = prepare_output_file(config.model_output_path)
 
     tensorboard_log = config.tensorboard_log_path
 
     if tensorboard_log is not None:
-        Path(tensorboard_log).mkdir(parents=True, exist_ok=True)
+        tensorboard_log = str(prepare_output_dir(tensorboard_log))
 
-    print("\nStarting PPO training...")
-    print(f"Training split: {config.split}")
-    print(f"Total timesteps: {config.total_timesteps}")
-    print(f"Observation dimension: {observation_dim}")
-    print(f"Action-space size: {num_actions}")
-    print(f"Model output path: {model_output_path}")
+    logger.info("\nStarting PPO training...")
+    logger.info(f"Training split: {config.split}")
+    logger.info(f"Total timesteps: {config.total_timesteps}")
+    logger.info(f"Observation dimension: {observation_dim}")
+    logger.info(f"Action-space size: {num_actions}")
+    logger.info(f"Model output path: {model_output_path}")
 
     model = PPO(
         policy="MlpPolicy",
@@ -193,8 +196,8 @@ def train_ppo(
 
     env.close()
 
-    print("\nPPO training completed.")
-    print(f"Saved model to: {model_output_path}")
+    logger.info("\nPPO training completed.")
+    logger.info(f"Saved model to: {model_output_path}")
 
     return model, result
 

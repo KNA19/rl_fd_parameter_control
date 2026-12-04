@@ -1,7 +1,11 @@
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from typing import Dict, List, Mapping, Sequence, Tuple
+
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -114,12 +118,12 @@ class StateSchema:
         """
         Print readable state schema summary.
         """
-        print("State schema")
-        print("------------")
-        print(f"Total observation dimension: {self.observation_dim}")
+        logger.info("State schema")
+        logger.info("------------")
+        logger.info(f"Total observation dimension: {self.observation_dim}")
 
         for component in self.components:
-            print(
+            logger.info(
                 f"  {component.name}: "
                 f"dim={component.dimension}, "
                 f"range=[{component.start_index}, {component.end_index})"

@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional, Tuple, cast
 
 import networkx as nx
@@ -11,6 +10,7 @@ from stable_baselines3 import PPO
 
 from agents.evaluator import get_action_id_by_name
 from envs import FDParamControlEnvConfig, ForceDirectedParameterControlEnv, create_env
+from utils.paths import resolve_path
 
 
 PositionDict = Dict[Any, np.ndarray]
@@ -108,11 +108,13 @@ def run_policy_on_graph(
         if model_path is None:
             raise ValueError("model_path is required for PPO policy.")
 
-        if not Path(model_path).exists():
+        resolved_model_path = resolve_path(model_path)
+
+        if not resolved_model_path.exists():
             raise FileNotFoundError(f"PPO model not found: {model_path}")
 
         model = PPO.load(
-            path=model_path,
+            path=str(resolved_model_path),
             env=env,
         )
 

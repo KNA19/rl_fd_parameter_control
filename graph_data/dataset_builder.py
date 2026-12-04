@@ -1,8 +1,8 @@
 from __future__ import annotations
 
+import logging
 import shutil
 from dataclasses import dataclass
-from pathlib import Path
 from typing import List
 
 import networkx as nx
@@ -10,6 +10,10 @@ import networkx as nx
 from graph_data.generators import generate_graph
 from graph_data.io import MetadataRow, save_graph_pickle, save_metadata_csv
 from graph_data.splits import SplitSpec, default_split_specs, sample_node_count
+from utils.paths import ensure_writable, to_project_relative_posix
+
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -72,8 +76,9 @@ def build_dataset(
     if split_specs is None:
         split_specs = default_split_specs()
 
-    graph_root = Path(config.output_graph_dir)
-    metadata_path = Path(config.metadata_path)
+    # Check both targets before anything is deleted or written.
+    graph_root = ensure_writable(config.output_graph_dir)
+    metadata_path = ensure_writable(config.metadata_path)
 
     if config.overwrite:
         if graph_root.exists():
@@ -147,7 +152,7 @@ def build_dataset(
                         "n": str(graph.number_of_nodes()),
                         "m": str(graph.number_of_edges()),
                         "density": f"{graph_density(graph):.8f}",
-                        "graph_path": str(graph_path),
+                        "graph_path": to_project_relative_posix(graph_path),
                     }
 
                     rows.append(row)
@@ -157,18 +162,18 @@ def build_dataset(
         path=metadata_path,
     )
 
-    print("Dataset generation completed.")
-    print(f"Graphs saved under: {graph_root}")
-    print(f"Metadata saved to: {metadata_path}")
-    print(f"Total graphs: {len(rows)}")
+    logger.info("Dataset generation completed.")
+    logger.info(f"Graphs saved under: {graph_root}")
+    logger.info(f"Metadata saved to: {metadata_path}")
+    logger.info(f"Total graphs: {len(rows)}")
 
-    print("\nSplit summary:")
+    logger.info("\nSplit summary:")
 
     split_names = sorted(set(row["split"] for row in rows))
 
     for split_name in split_names:
         split_count = sum(1 for row in rows if row["split"] == split_name)
-        print(f"  {split_name}: {split_count}")
+        logger.info(f"  {split_name}: {split_count}")
 
     return rows
 
@@ -188,4 +193,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    from utils.logging import configure_logging
+
+    configure_logging()
     main()

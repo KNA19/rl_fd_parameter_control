@@ -14,10 +14,13 @@ val / test_seen / test_unseen_size / test_unseen_family).
 - Python 3.14. The thesis was run with numpy 2.4.6, networkx 3.6.1,
   matplotlib 3.11.0, PyYAML 6.0.3, gymnasium 1.3.0, stable_baselines3 2.9.0,
   torch 2.12.0, tensorboard 2.20.0. These are the pins.
-  `requirements.txt` is still unpinned until Stage B.
+  `requirements.txt` pins them exactly (since Stage B1); supported Python is 3.11–3.14, not 3.14.1.
 - Setup from the repo root:
   - `py -3.14 -m venv .venv`
   - `.venv\Scripts\python -m pip install -r requirements.txt`
+  - `.venv\Scripts\python -m pip install -e ".[dev]"` (adds the `frsarl` command)
+- Thesis models are not tracked: `python scripts/download_models.py` fetches them from the
+  `v1.0-thesis` release. Every writer refuses `outputs/experiments/fr_sarl_v1/` (`utils/paths.py`).
 - All modules use absolute imports from the repo root: run them as `python -m <package>.<module>`.
 
 ## Tests

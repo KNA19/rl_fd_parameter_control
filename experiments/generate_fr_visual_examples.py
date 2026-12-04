@@ -8,6 +8,7 @@ from envs import FDParamControlEnvConfig
 from experiments.fr_experiment_settings import FR_EXPERIMENT_SETTING
 from visualization.layout_plotter import plot_policy_comparison
 from visualization.layout_runner import PolicyLayoutRunResult, run_policy_on_graph
+from utils.paths import prepare_output_dir, prepare_output_file
 
 
 SummaryRow = Dict[str, Any]
@@ -114,7 +115,7 @@ def run_visual_examples_for_split(
         / split
     )
 
-    output_dir.mkdir(parents=True, exist_ok=True)
+    output_dir = prepare_output_dir(output_dir)
 
     for graph_index in graph_indices:
         graph_seed = seed + int(graph_index)
@@ -202,7 +203,7 @@ def save_visual_summary(
     """
     Save visual-example result summary.
     """
-    output_csv_path.parent.mkdir(parents=True, exist_ok=True)
+    output_csv_path = prepare_output_file(output_csv_path)
 
     rows = []
 
@@ -245,7 +246,7 @@ def save_overall_summary(
     """
     Save all visual-example results across splits.
     """
-    output_csv_path.parent.mkdir(parents=True, exist_ok=True)
+    output_csv_path = prepare_output_file(output_csv_path)
 
     rows = []
 
@@ -389,4 +390,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    from utils.logging import configure_logging
+
+    configure_logging()
     main()

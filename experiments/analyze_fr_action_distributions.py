@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
 from experiments.fr_experiment_settings import FR_EXPERIMENT_SETTING
+from utils.paths import prepare_output_file
 
 
 ActionCountDict = Dict[str, int]
@@ -179,7 +180,7 @@ def save_csv(
     """
     Save rows to CSV.
     """
-    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path = prepare_output_file(output_path)
 
     if not rows:
         return
@@ -442,4 +443,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    from utils.logging import configure_logging
+
+    configure_logging()
     main()

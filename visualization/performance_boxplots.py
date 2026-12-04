@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import csv
 from dataclasses import dataclass
 from pathlib import Path
@@ -14,6 +15,10 @@ import numpy as np
 from matplotlib.axes import Axes
 
 from experiments.fr_experiment_settings import FR_EXPERIMENT_SETTING
+from utils.paths import prepare_output_file
+
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -182,7 +187,7 @@ def save_figure_set1_records(
     records: Sequence[BoxPlotRecord],
     output_csv_path: Path,
 ) -> None:
-    output_csv_path.parent.mkdir(parents=True, exist_ok=True)
+    output_csv_path = prepare_output_file(output_csv_path)
 
     rows = [
         {
@@ -206,7 +211,7 @@ def save_figure_set1_records(
         writer.writeheader()
         writer.writerows(rows)
 
-    print(f"Saved Figure Set 1 data to: {output_csv_path}")
+    logger.info(f"Saved Figure Set 1 data to: {output_csv_path}")
 
 
 def plot_layout_improvement_boxplots(
@@ -225,7 +230,7 @@ def plot_layout_improvement_boxplots(
     if not records:
         raise ValueError("No records provided for plotting.")
 
-    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path = prepare_output_file(output_path)
 
     splits = list(FR_EXPERIMENT_SETTING.evaluation_splits)
 
@@ -287,7 +292,7 @@ def plot_layout_improvement_boxplots(
     fig.savefig(output_path, dpi=300, bbox_inches="tight")
     plt.close(fig)
 
-    print(f"Saved Figure Set 1 box plot to: {output_path}")
+    logger.info(f"Saved Figure Set 1 box plot to: {output_path}")
 
 
 def _plot_one_split(
@@ -380,8 +385,8 @@ def generate_figure_set1() -> None:
 
 
 def print_summary(records: Sequence[BoxPlotRecord]) -> None:
-    print("\nFigure Set 1 summary")
-    print("--------------------")
+    logger.info("\nFigure Set 1 summary")
+    logger.info("--------------------")
 
     splits = list(FR_EXPERIMENT_SETTING.evaluation_splits)
 
@@ -393,7 +398,7 @@ def print_summary(records: Sequence[BoxPlotRecord]) -> None:
     ]
 
     for split in splits:
-        print(f"\nSplit: {split}")
+        logger.info(f"\nSplit: {split}")
 
         for policy in policies:
             values = [
@@ -403,10 +408,10 @@ def print_summary(records: Sequence[BoxPlotRecord]) -> None:
             ]
 
             if not values:
-                print(f"  {policy:12s}: missing")
+                logger.info(f"  {policy:12s}: missing")
                 continue
 
-            print(
+            logger.info(
                 f"  {policy:12s}: "
                 f"mean={np.mean(values):.6f}, "
                 f"std={np.std(values, ddof=0):.6f}, "

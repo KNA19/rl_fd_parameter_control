@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from collections import Counter
 from pathlib import Path
 from textwrap import fill
@@ -15,6 +16,10 @@ import numpy as np
 from matplotlib.axes import Axes
 
 from visualization.layout_runner import PolicyLayoutRunResult
+from utils.paths import prepare_output_file
+
+
+logger = logging.getLogger(__name__)
 
 
 PositionDict = Mapping[object, np.ndarray]
@@ -37,7 +42,7 @@ def plot_policy_comparison(
         raise ValueError("At least one result is required for plotting.")
 
     output_file = Path(output_path)
-    output_file.parent.mkdir(parents=True, exist_ok=True)
+    output_file = prepare_output_file(output_file)
 
     reference = results[0]
 
@@ -115,7 +120,7 @@ def plot_policy_comparison(
     fig.savefig(output_file, dpi=220, bbox_inches="tight")
     plt.close(fig)
 
-    print(f"Saved visual comparison to: {output_file}")
+    logger.info(f"Saved visual comparison to: {output_file}")
 
 
 def _draw_graph_layout(

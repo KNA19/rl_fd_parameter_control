@@ -14,6 +14,7 @@ from agents import (
     save_comparison_csv,
 )
 from experiments.fr_experiment_settings import FR_EXPERIMENT_SETTING
+from utils.paths import prepare_output_file
 
 
 SummaryRow = Dict[str, Any]
@@ -215,7 +216,7 @@ def save_aggregate_summary(
     output_csv_path: str,
 ) -> None:
     output_path = Path(output_csv_path)
-    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path = prepare_output_file(output_path)
 
     if not rows:
         return
@@ -260,7 +261,7 @@ def save_best_policy_summary(
         / "fr_sarl_v1_best_policy_by_split.csv"
     )
 
-    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path = prepare_output_file(output_path)
 
     grouped: Dict[str, List[SummaryRow]] = defaultdict(list)
 
@@ -432,4 +433,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    from utils.logging import configure_logging
+
+    configure_logging()
     main()

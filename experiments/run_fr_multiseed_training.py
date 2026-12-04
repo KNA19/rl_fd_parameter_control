@@ -9,6 +9,7 @@ from typing import Any, Dict, List
 from agents import train_ppo, training_result_to_dict
 from experiments.fr_experiment_settings import FR_EXPERIMENT_SETTING
 from graph_data import DatasetBuildConfig, build_dataset
+from utils.paths import prepare_output_file
 
 
 def ensure_dataset_exists() -> None:
@@ -59,7 +60,7 @@ def train_one_seed(
             "training_time_seconds": 0.0,
         }
 
-    model_path.parent.mkdir(parents=True, exist_ok=True)
+    model_path = prepare_output_file(model_path)
 
     training_config = FR_EXPERIMENT_SETTING.make_training_config(seed)
 
@@ -110,7 +111,7 @@ def save_training_summary(
         / "fr_multiseed_training_summary.csv"
     )
 
-    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path = prepare_output_file(output_path)
 
     if not rows:
         return
@@ -193,4 +194,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    from utils.logging import configure_logging
+
+    configure_logging()
     main()

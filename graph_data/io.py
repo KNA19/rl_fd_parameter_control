@@ -7,6 +7,8 @@ from typing import Dict, Iterable, List
 
 import networkx as nx
 
+from utils.paths import prepare_output_file, resolve_path
+
 
 MetadataRow = Dict[str, str]
 
@@ -19,7 +21,7 @@ def save_graph_pickle(
     Save a NetworkX graph as a pickle file.
     """
     output_path = Path(path)
-    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path = prepare_output_file(output_path)
 
     with open(output_path, "wb") as file:
         pickle.dump(graph, file)
@@ -30,8 +32,10 @@ def load_graph_pickle(
 ) -> nx.Graph:
     """
     Load a NetworkX graph from a pickle file.
+
+    Relative paths are taken from the project root; "/" and "\\" both work.
     """
-    input_path = Path(path)
+    input_path = resolve_path(path)
 
     if not input_path.exists():
         raise FileNotFoundError(f"Graph file not found: {input_path}")
@@ -53,7 +57,7 @@ def save_metadata_csv(
     Save dataset metadata to CSV.
     """
     output_path = Path(path)
-    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path = prepare_output_file(output_path)
 
     row_list = list(rows)
 
@@ -80,7 +84,7 @@ def load_metadata_csv(
     """
     Load dataset metadata from CSV.
     """
-    input_path = Path(path)
+    input_path = resolve_path(path)
 
     if not input_path.exists():
         raise FileNotFoundError(f"Metadata file not found: {input_path}")

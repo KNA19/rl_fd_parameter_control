@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import csv
 from dataclasses import dataclass
 from pathlib import Path
@@ -14,6 +15,10 @@ import numpy as np
 from matplotlib.axes import Axes
 
 from experiments.fr_experiment_settings import FR_EXPERIMENT_SETTING
+from utils.paths import prepare_output_file
+
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -205,7 +210,7 @@ def save_combined_test_final_score_data(
     records: Sequence[CombinedTestFinalScoreRecord],
     output_csv_path: Path,
 ) -> None:
-    output_csv_path.parent.mkdir(parents=True, exist_ok=True)
+    output_csv_path = prepare_output_file(output_csv_path)
 
     rows = [
         {
@@ -230,7 +235,7 @@ def save_combined_test_final_score_data(
         writer.writeheader()
         writer.writerows(rows)
 
-    print(f"Saved combined test final-score data to: {output_csv_path}")
+    logger.info(f"Saved combined test final-score data to: {output_csv_path}")
 
 
 def plot_combined_test_final_score_boxplot(
@@ -249,7 +254,7 @@ def plot_combined_test_final_score_boxplot(
     if not records:
         raise ValueError("No records provided for plotting.")
 
-    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path = prepare_output_file(output_path)
 
     fig, axis = plt.subplots(
         1,
@@ -272,7 +277,7 @@ def plot_combined_test_final_score_boxplot(
     fig.savefig(output_path, dpi=300, bbox_inches="tight")
     plt.close(fig)
 
-    print(f"Saved Figure 2 combined test final-score box plot to: {output_path}")
+    logger.info(f"Saved Figure 2 combined test final-score box plot to: {output_path}")
 
 
 def _plot_single_combined_final_score_boxplot(
@@ -353,8 +358,8 @@ def generate_figure2_combined_test_final_score() -> None:
 
 
 def print_summary(records: Sequence[CombinedTestFinalScoreRecord]) -> None:
-    print("\nFigure 2 combined test final-score summary")
-    print("------------------------------------------")
+    logger.info("\nFigure 2 combined test final-score summary")
+    logger.info("------------------------------------------")
 
     for policy in POLICIES:
         values = [
@@ -364,10 +369,10 @@ def print_summary(records: Sequence[CombinedTestFinalScoreRecord]) -> None:
         ]
 
         if not values:
-            print(f"{policy:12s}: missing")
+            logger.info(f"{policy:12s}: missing")
             continue
 
-        print(
+        logger.info(
             f"{policy:12s}: "
             f"mean={np.mean(values):.6f}, "
             f"std={np.std(values, ddof=0):.6f}, "

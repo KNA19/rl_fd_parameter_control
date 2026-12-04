@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import csv
 from collections import Counter
 from dataclasses import dataclass
@@ -11,6 +12,10 @@ from gymnasium.spaces import Discrete
 from stable_baselines3 import PPO
 
 from envs import FDParamControlEnvConfig, ForceDirectedParameterControlEnv, create_env
+from utils.paths import prepare_output_file, resolve_path
+
+
+logger = logging.getLogger(__name__)
 
 
 ActionSelector = Callable[
@@ -72,7 +77,7 @@ def load_ppo_model(
     model_path: str,
     env: ForceDirectedParameterControlEnv,
 ) -> PPO:
-    path = Path(model_path)
+    path = resolve_path(model_path)
 
     if not path.exists():
         raise FileNotFoundError(f"PPO model not found: {model_path}")
@@ -357,7 +362,7 @@ def save_evaluation_csv(
     output_csv_path: str,
 ) -> None:
     output_path = Path(output_csv_path)
-    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path = prepare_output_file(output_path)
 
     if not rows:
         return
@@ -371,7 +376,7 @@ def save_evaluation_csv(
         writer.writeheader()
         writer.writerows(rows)
 
-    print(f"Saved evaluation CSV to: {output_path}")
+    logger.info(f"Saved evaluation CSV to: {output_path}")
 
 
 def save_comparison_csv(
@@ -382,7 +387,7 @@ def save_comparison_csv(
     Save one-row-per-policy comparison CSV.
     """
     output_path = Path(output_csv_path)
-    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path = prepare_output_file(output_path)
 
     rows = []
 
@@ -417,31 +422,31 @@ def save_comparison_csv(
         writer.writeheader()
         writer.writerows(rows)
 
-    print(f"Saved comparison CSV to: {output_path}")
+    logger.info(f"Saved comparison CSV to: {output_path}")
 
 
 def print_evaluation_summary(
     summary: Dict[str, Any],
 ) -> None:
-    print("\nEvaluation summary")
-    print("------------------")
-    print(f"Policy: {summary['policy']}")
-    print(f"Split: {summary['split']}")
-    print(f"Episodes: {summary['num_episodes']}")
-    print(f"Mean total reward: {summary['mean_total_reward']:.6f}")
-    print(f"Mean initial layout score: {summary['mean_initial_layout_score']:.6f}")
-    print(f"Mean final layout score: {summary['mean_final_layout_score']:.6f}")
-    print(
+    logger.info("\nEvaluation summary")
+    logger.info("------------------")
+    logger.info(f"Policy: {summary['policy']}")
+    logger.info(f"Split: {summary['split']}")
+    logger.info(f"Episodes: {summary['num_episodes']}")
+    logger.info(f"Mean total reward: {summary['mean_total_reward']:.6f}")
+    logger.info(f"Mean initial layout score: {summary['mean_initial_layout_score']:.6f}")
+    logger.info(f"Mean final layout score: {summary['mean_final_layout_score']:.6f}")
+    logger.info(
         "Mean layout-score improvement: "
         f"{summary['mean_layout_score_improvement']:.6f}"
     )
-    print(f"Mean episode length: {summary['mean_episode_length']:.2f}")
-    print("Action counts:")
+    logger.info(f"Mean episode length: {summary['mean_episode_length']:.2f}")
+    logger.info("Action counts:")
 
     action_counts = summary.get("action_counts", {})
 
     for action_name, count in action_counts.items():
-        print(f"  {action_name}: {count}")
+        logger.info(f"  {action_name}: {count}")
 
 
 def print_policy_comparison(
@@ -450,19 +455,19 @@ def print_policy_comparison(
     """
     Print compact comparison table.
     """
-    print("\nPolicy comparison")
-    print("-----------------")
-    print(
+    logger.info("\nPolicy comparison")
+    logger.info("-----------------")
+    logger.info(
         f"{'Policy':30s} | "
         f"{'Initial':>10s} | "
         f"{'Final':>10s} | "
         f"{'Improve':>10s} | "
         f"{'Reward':>10s}"
     )
-    print("-" * 82)
+    logger.info("-" * 82)
 
     for summary in summaries:
-        print(
+        logger.info(
             f"{summary['policy']:30s} | "
             f"{summary['mean_initial_layout_score']:10.6f} | "
             f"{summary['mean_final_layout_score']:10.6f} | "
