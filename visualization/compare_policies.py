@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import csv
 from dataclasses import dataclass
 from pathlib import Path
@@ -10,6 +11,9 @@ from graph_data import DatasetBuildConfig, build_dataset
 from visualization.layout_plotter import plot_policy_comparison
 from visualization.layout_runner import PolicyLayoutRunResult, run_policy_on_graph
 from utils.paths import prepare_output_file, resolve_path
+
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -59,7 +63,7 @@ def run_visual_comparison(
     model_exists = resolve_path(config.model_path).exists()
 
     if config.include_ppo and not model_exists:
-        print(
+        logger.info(
             f"PPO model not found at {config.model_path}. "
             "PPO panel will be skipped."
         )
@@ -191,17 +195,17 @@ def save_visual_comparison_summary(
         writer.writeheader()
         writer.writerows(rows)
 
-    print(f"Saved visual comparison summary to: {output_path}")
+    logger.info(f"Saved visual comparison summary to: {output_path}")
 
 
 def print_visual_comparison_summary(
     results: List[PolicyLayoutRunResult],
 ) -> None:
-    print("\nVisual comparison summary")
-    print("-------------------------")
+    logger.info("\nVisual comparison summary")
+    logger.info("-------------------------")
 
     for result in results:
-        print(
+        logger.info(
             f"{result.policy_name:28s} | "
             f"{result.family:16s} | "
             f"initial={result.initial_score:.6f} | "
@@ -229,7 +233,7 @@ def _ensure_dataset_exists(
     if resolve_path(metadata_path).exists():
         return
 
-    print("Dataset metadata not found. Building default dataset first...")
+    logger.info("Dataset metadata not found. Building default dataset first...")
 
     build_dataset(
         config=DatasetBuildConfig(

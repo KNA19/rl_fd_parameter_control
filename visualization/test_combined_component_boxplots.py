@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import csv
 from dataclasses import dataclass
 from pathlib import Path
@@ -19,6 +20,9 @@ from agents.evaluator import get_action_id_by_name
 from envs import FDParamControlEnvConfig, ForceDirectedParameterControlEnv, create_env
 from experiments.fr_experiment_settings import FR_EXPERIMENT_SETTING
 from utils.paths import prepare_output_file
+
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -434,7 +438,7 @@ def save_component_data(
         writer.writeheader()
         writer.writerows(rows)
 
-    print(f"Saved Figure 3 component data to: {output_csv_path}")
+    logger.info(f"Saved Figure 3 component data to: {output_csv_path}")
 
 
 def plot_component_boxplots(
@@ -493,7 +497,7 @@ def plot_component_boxplots(
     fig.savefig(output_path, dpi=300, bbox_inches="tight")
     plt.close(fig)
 
-    print(f"Saved Figure 3 component box plots to: {output_path}")
+    logger.info(f"Saved Figure 3 component box plots to: {output_path}")
 
 
 def plot_one_component(
@@ -578,11 +582,11 @@ def generate_figure3_combined_test_components() -> None:
 
 
 def print_summary(records: Sequence[ComponentImprovementRecord]) -> None:
-    print("\nFigure 3 component-wise improvement summary")
-    print("-------------------------------------------")
+    logger.info("\nFigure 3 component-wise improvement summary")
+    logger.info("-------------------------------------------")
 
     for component in COMPONENTS:
-        print(f"\nComponent: {component}")
+        logger.info(f"\nComponent: {component}")
 
         for policy in POLICIES:
             values = [
@@ -592,10 +596,10 @@ def print_summary(records: Sequence[ComponentImprovementRecord]) -> None:
             ]
 
             if not values:
-                print(f"  {policy:12s}: missing")
+                logger.info(f"  {policy:12s}: missing")
                 continue
 
-            print(
+            logger.info(
                 f"  {policy:12s}: "
                 f"mean={np.mean(values):.6f}, "
                 f"std={np.std(values, ddof=0):.6f}, "

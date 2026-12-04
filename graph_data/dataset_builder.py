@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import shutil
 from dataclasses import dataclass
 from typing import List
@@ -10,6 +11,9 @@ from graph_data.generators import generate_graph
 from graph_data.io import MetadataRow, save_graph_pickle, save_metadata_csv
 from graph_data.splits import SplitSpec, default_split_specs, sample_node_count
 from utils.paths import ensure_writable, to_project_relative_posix
+
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -158,18 +162,18 @@ def build_dataset(
         path=metadata_path,
     )
 
-    print("Dataset generation completed.")
-    print(f"Graphs saved under: {graph_root}")
-    print(f"Metadata saved to: {metadata_path}")
-    print(f"Total graphs: {len(rows)}")
+    logger.info("Dataset generation completed.")
+    logger.info(f"Graphs saved under: {graph_root}")
+    logger.info(f"Metadata saved to: {metadata_path}")
+    logger.info(f"Total graphs: {len(rows)}")
 
-    print("\nSplit summary:")
+    logger.info("\nSplit summary:")
 
     split_names = sorted(set(row["split"] for row in rows))
 
     for split_name in split_names:
         split_count = sum(1 for row in rows if row["split"] == split_name)
-        print(f"  {split_name}: {split_count}")
+        logger.info(f"  {split_name}: {split_count}")
 
     return rows
 
@@ -189,4 +193,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    from utils.logging import configure_logging
+
+    configure_logging()
     main()

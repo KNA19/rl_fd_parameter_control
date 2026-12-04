@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import csv
 from pathlib import Path
 from typing import Any, Dict, List, Mapping, Sequence
@@ -17,6 +18,9 @@ from envs import FDParamControlEnvConfig
 from experiments.fr_experiment_settings import FR_EXPERIMENT_SETTING
 from visualization.layout_runner import PolicyLayoutRunResult, run_policy_on_graph
 from utils.paths import prepare_output_file
+
+
+logger = logging.getLogger(__name__)
 
 
 TEST_SPLITS = (
@@ -234,7 +238,7 @@ def save_visual_grid_summary(
         writer.writeheader()
         writer.writerows(rows)
 
-    print(f"Saved Figure 4 visual-grid summary to: {output_csv_path}")
+    logger.info(f"Saved Figure 4 visual-grid summary to: {output_csv_path}")
 
 
 def plot_visual_grid(
@@ -333,7 +337,7 @@ def plot_visual_grid(
     fig.savefig(output_path, dpi=300, bbox_inches="tight")
     plt.close(fig)
 
-    print(f"Saved Figure 4 visual grid to: {output_path}")
+    logger.info(f"Saved Figure 4 visual grid to: {output_path}")
 
 
 def _draw_graph_layout(
@@ -471,14 +475,14 @@ def generate_figure4_combined_test_visual_grid() -> None:
 def print_summary(
     split_results: Dict[str, List[PolicyLayoutRunResult]],
 ) -> None:
-    print("\nFigure 4 visual-grid summary")
-    print("----------------------------")
+    logger.info("\nFigure 4 visual-grid summary")
+    logger.info("----------------------------")
 
     for split, results in split_results.items():
-        print(f"\nSplit: {split}")
+        logger.info(f"\nSplit: {split}")
 
         for result in results:
-            print(
+            logger.info(
                 f"  {result.policy_name:30s} | "
                 f"initial={result.initial_score:.6f} | "
                 f"final={result.final_score:.6f} | "

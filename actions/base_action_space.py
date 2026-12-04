@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from typing import Dict, Mapping, Sequence, Tuple
 
@@ -7,6 +8,9 @@ from gymnasium import spaces
 
 from algorithms.base import ParameterDict, ParameterSpace
 from features.normalizers import safe_float
+
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -191,13 +195,13 @@ class BaseParameterActionSpace:
         """
         Print readable action-space summary.
         """
-        print("Parameter-control action space")
-        print("------------------------------")
-        print(f"Number of actions: {self.num_actions}")
+        logger.info("Parameter-control action space")
+        logger.info("------------------------------")
+        logger.info(f"Number of actions: {self.num_actions}")
 
         for spec in self.action_specs:
-            print(f"  {spec.action_id:02d}: {spec.name}")
-            print(f"      {spec.description}")
+            logger.info(f"  {spec.action_id:02d}: {spec.name}")
+            logger.info(f"      {spec.description}")
 
     def _apply_operation(
         self,
