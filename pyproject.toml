@@ -1,0 +1,78 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "frsarl"
+dynamic = ["version"]
+description = "Reinforcement-learning parameter control for Fruchterman-Reingold force-directed graph layouts (MSc thesis code)"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Kazi Nishat Anwar" }]
+# Floor 3.11: numpy 2.4, matplotlib 3.11 and networkx 3.6 need it.
+# Ceiling: every pinned binary dependency has wheels up to 3.14 (Windows and Linux).
+# networkx 3.6.1 declares itself incompatible with 3.14.1 specifically.
+requires-python = ">=3.11,<3.15,!=3.14.1"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Scientific/Engineering :: Visualization",
+]
+# Compatible-release ranges around the versions the thesis used, so the package can be
+# installed next to other tools. requirements.txt pins every package exactly for
+# reproduction.
+dependencies = [
+    "numpy~=2.4.6",
+    "networkx~=3.6.1",
+    "matplotlib~=3.11.0",
+    "gymnasium~=1.3.0",
+    "stable-baselines3~=2.9.0",
+    "torch~=2.12.0",
+    "PyYAML~=6.0.3",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==9.2.0",
+    "pytest-timeout==2.4.0",
+    "ruff==0.17.6",
+    "mypy==2.4.1",
+    "types-PyYAML==6.0.12.20261122",
+]
+
+[project.scripts]
+frsarl = "frsarl.cli:main"
+
+[project.urls]
+Repository = "https://github.com/KNA19/rl_fd_parameter_control"
+
+[tool.setuptools]
+# Flat layout: the research packages stay at the top level so the existing
+# `python -m <package>.<module>` entry points keep working. `experiments` has no
+# __init__.py (namespace package), hence the explicit list. Tests are not installed.
+packages = [
+    "frsarl",
+    "actions",
+    "agents",
+    "algorithms",
+    "algorithms.fruchterman_reingold",
+    "envs",
+    "experiments",
+    "features",
+    "graph_data",
+    "metrics",
+    "rewards",
+    "states",
+    "utils",
+    "visualization",
+]
+
+[tool.setuptools.dynamic]
+version = { attr = "frsarl.__version__" }
