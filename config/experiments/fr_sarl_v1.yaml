@@ -1,0 +1,75 @@
+# fr_sarl_v1: the experiment reported in the MSc thesis (frozen).
+#
+# Every value equals FRExperimentSetting in experiments/fr_experiment_settings.py;
+# utils/config_loader.py checks the types and ranges at load time, and the B1 checks
+# confirm this file loads to exactly that object. To try other settings, copy this file
+# to a new name (labelled post-thesis) instead of editing it.
+#
+# Note on numbers: write floats with a decimal point (0.0003, not 3e-4). YAML 1.1 reads
+# "3e-4" as text, and the loader would reject it.
+
+experiment_name: fr_sarl_v1
+
+# Dataset index (project-relative path).
+metadata_path: data/metadata/dataset_metadata.csv
+
+algorithm_name: fruchterman_reingold
+state_name: full
+action_space_name: pure_fr_multiscale
+reward_name: aesthetic_delta
+
+layout_scale: 1.0
+
+# Episode: max_macro_steps x iterations_per_step = 5 x 20 = 100 FR iterations.
+max_macro_steps: 5
+iterations_per_step: 20
+
+# PPO (Stable-Baselines3).
+total_timesteps: 100000
+learning_rate: 0.0003
+n_steps: 256
+batch_size: 64
+n_epochs: 10
+gamma: 0.99
+gae_lambda: 0.95
+clip_range: 0.20
+ent_coef: 0.02
+vf_coef: 0.50
+
+training_seeds: [2026, 2027, 2028, 2029, 2030]
+
+evaluation_splits: [val, test_seen, test_unseen_size, test_unseen_family]
+evaluation_episodes: 30
+
+fixed_action_names:
+  - no_change
+  - small_increase_k
+  - small_decrease_k
+  - large_increase_k
+  - large_decrease_k
+  - small_increase_temperature
+  - small_decrease_temperature
+  - large_increase_temperature
+  - large_decrease_temperature
+  - small_increase_cooling_rate
+  - small_decrease_cooling_rate
+  - large_increase_cooling_rate
+  - large_decrease_cooling_rate
+  - reset_k_to_default
+  - reset_temperature_to_default
+  - reset_cooling_rate_to_default
+  - expand_and_explore
+  - expand_and_stabilize
+  - compress_and_stabilize
+  - reheat_layout
+  - cool_down_layout
+
+highlighted_baselines:
+  - fixed::no_change
+  - random
+  - fixed::large_decrease_k
+  - ppo
+
+# Where the thesis models and results live. Read-only: every writer refuses this
+# folder, and the frsarl command writes to outputs/post-thesis/ instead.
+output_root: outputs/experiments/fr_sarl_v1
