@@ -72,14 +72,23 @@ visualization/       layout drawing and comparison plots
 
 ## Quick start
 
-Tested with Python 3.14 and numpy 2.4.6, networkx 3.6.1, matplotlib 3.11.0, PyYAML 6.0.3,
-gymnasium 1.3.0, stable-baselines3 2.9.0, torch 2.12.0 and tensorboard 2.20.0.
-`requirements.txt` is not pinned yet (planned for Stage B).
+### Python version
 
-> **Warning: run these in a separate clone.** Until Stage B, the dataset builder, the
-> evaluation and visual scripts, and four of the tests write into tracked files, including the
-> frozen thesis results in `outputs/experiments/fr_sarl_v1/`. Running them in your working copy
-> will overwrite those files.
+Python **3.11 to 3.14** (not 3.14.1) on Windows or Linux. The thesis ran on **3.14**, which is
+the reference version. The floor comes from numpy 2.4, matplotlib 3.11 and networkx 3.6; all
+pinned packages ship Windows and Linux wheels up to 3.14. networkx 3.6.1 excludes 3.14.1
+specifically, so use 3.14.0 or 3.14.2+.
+
+| Package (pinned) | Python | Wheels |
+|---|---|---|
+| numpy 2.4.6 | ≥ 3.11 | cp311–cp314, Windows and Linux |
+| matplotlib 3.11.0 | ≥ 3.11 | cp311–cp314, Windows and Linux |
+| networkx 3.6.1 | ≥ 3.11, ≠ 3.14.1 | pure Python |
+| gymnasium 1.3.0 | ≥ 3.10 | pure Python |
+| stable-baselines3 2.9.0 | ≥ 3.10 | pure Python |
+| torch 2.12.0 | ≥ 3.10 | cp310–cp314, Windows and Linux |
+
+SciPy is not a dependency.
 
 ### Setup
 
@@ -89,57 +98,80 @@ Windows (PowerShell):
 py -3.14 -m venv .venv
 .venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
+python -m pip install -e ".[dev]"
 ```
 
-Linux/macOS:
+Linux:
 
 ```bash
 python3.14 -m venv .venv
 source .venv/bin/activate
+# CPU-only torch; without this line pip downloads the multi-GB CUDA build
+python -m pip install torch==2.12.0 --index-url https://download.pytorch.org/whl/cpu
 python -m pip install -r requirements.txt
+python -m pip install -e ".[dev]"
 ```
 
-Run every command from the repository root. Modules use absolute imports, so run them with
-`python -m`.
+`requirements.txt` pins every package to the exact version used for the thesis.
+`pip install -e .` installs the project and the `frsarl` command; `[dev]` adds pytest, ruff and
+mypy. The install must be editable (`-e`), because the data and models are read from the
+source tree. Paths are resolved from the project root, so commands work from any folder.
 
-> On Linux and macOS, graph loading currently fails, because `data/metadata/dataset_metadata.csv`
-> stores Windows-style paths (`data\processed\...`). Rebuilding the dataset on your machine
-> writes a new index file with paths that work there. A proper fix is planned for Stage B.
+### Download the thesis models
 
-### Build the dataset
+The five trained models (`fr_ppo_seed_2026.zip` … `fr_ppo_seed_2030.zip`) are attached to the
+[`v1.0-thesis` release](https://github.com/KNA19/rl_fd_parameter_control/releases/tag/v1.0-thesis),
+not stored in git. This script downloads them into `outputs/experiments/fr_sarl_v1/models/` and
+checks each SHA-256 against [`scripts/fr_sarl_v1_models.sha256`](scripts/fr_sarl_v1_models.sha256):
 
 ```bash
-python -m graph_data.dataset_builder
+python scripts/download_models.py
+python scripts/download_models.py --verify-only   # check files already on disk
 ```
 
-This generates the 210 graphs into `data/processed/graphs/` and the index into
-`data/metadata/dataset_metadata.csv`. Both are overwritten.
-
-### Train
+### The `frsarl` command
 
 ```bash
-python -m experiments.run_fr_multiseed_training
+frsarl --help
+frsarl evaluate --seed 2026 --split test_seen --episodes 5
+frsarl compare-baselines --seed 2026 --split val
+frsarl visualize --seed 2026 --split val --graph-indices 0 1 2
+frsarl build-dataset --graph-dir my_graphs --metadata my_graphs/metadata.csv
+frsarl train --seed 2031 --timesteps 100000       # long-running: hours on a CPU
 ```
 
-This trains one PPO model (100k timesteps) for each seed 2026–2030, using the settings in
-[`experiments/fr_experiment_settings.py`](experiments/fr_experiment_settings.py). A seed is
-skipped if its model already exists in `outputs/experiments/fr_sarl_v1/models/`.
+Settings come from [`config/experiments/fr_sarl_v1.yaml`](config/experiments/fr_sarl_v1.yaml),
+validated when loaded; pass `--config` to use another file. Command-line options override
+single values. `python -m frsarl` works as well.
 
-### Evaluate
+Results go to `outputs/post-thesis/` (git-ignored), with `post-thesis` in file names and
+figure titles. **Nothing can be written inside `outputs/experiments/fr_sarl_v1/`.** Every
+writer in the code refuses that folder, because it holds the frozen thesis results.
+`build-dataset` and `train` refuse to replace existing files unless you pass `--overwrite`.
+
+`frsarl evaluate --seed 2026 --split test_seen --episodes 5` reproduces the first five rows of
+`outputs/experiments/fr_sarl_v1/evaluation/seed_2026/test_seen_ppo.csv` exactly.
+
+### Thesis pipeline scripts
+
+The original scripts still work, run as modules:
 
 ```bash
+python -m graph_data.dataset_builder               # rebuilds data/processed/graphs/ and the index (overwrites)
+python -m experiments.run_fr_multiseed_training    # 5 seeds x 100k timesteps
 python -m experiments.run_fr_multiseed_evaluation
 python -m experiments.generate_fr_visual_examples
 ```
 
-Each model is evaluated on `val`, `test_seen`, `test_unseen_size` and `test_unseen_family`,
-against default FR, a random policy and all 21 fixed actions. The scripts write per-seed CSVs,
-the aggregate summary and visual examples.
+Their output folder is `outputs/experiments/fr_sarl_v1/`, so they now stop with a
+`FrozenResultsError` before overwriting thesis files. To run them again, point
+`output_root` in `experiments/fr_experiment_settings.py` at a new post-thesis folder in a
+separate clone.
 
 ### Tests
 
 Each test module is a standalone script. Run it with `python -m tests.<module>`. pytest currently
-collects only some of them (conversion planned for Stage B).
+collects only some of them (conversion planned for Stage B2).
 
 | Module | What it checks | Side effects |
 |---|---|---|
@@ -170,7 +202,8 @@ python -m tests.test_state_builder
 python -m tests.test_reward
 ```
 
-Tests that write into the repository (run them in a separate clone):
+Tests that write into the repository (run them in a separate clone; moving their outputs to
+temporary folders is planned for Stage B2):
 
 ```bash
 python -m tests.test_graph_data
@@ -192,12 +225,11 @@ python -m tests.test_ppo_training
   families (random geometric and clustered).
 - Only Fruchterman–Reingold is controlled so far.
 
-**Engineering** (planned for Stage B)
-- Dependencies are not pinned, and the dataset index uses Windows-only paths.
+**Engineering** (planned for Stage B2)
 - The tests are scripts, and several write into tracked files.
-- The YAML files in `config/` are empty; settings live in Python dataclasses.
-- Package names (`utils`, `metrics`, `features`) are generic, and paths are relative to the
-  folder you run from.
+- Package names (`utils`, `metrics`, `features`) are generic top-level packages; an editable
+  install is required.
+- No CI, lint or type checks run yet.
 - Metrics and FR run in pure Python with O(n²) pairwise loops. This is fine at thesis sizes but
   slow for large graphs.
 - The environment only loads graphs listed in the dataset index (as pickles), so it cannot yet
@@ -205,9 +237,10 @@ python -m tests.test_ppo_training
 
 ## Roadmap
 
-- **Stage B, software engineering:** `pyproject.toml`, pinned dependencies, pytest with temp-dir
-  fixtures, a config file and CLI, cross-platform paths, lint and type checks, CI. The thesis
-  models move to a GitHub Release asset attached to `v1.0-thesis`.
+- **Stage B1, engineering foundations (this version):** `pyproject.toml`, pinned dependencies,
+  the `frsarl` command, a validated YAML config, cross-platform paths, logging, a guard on the
+  frozen results, and the thesis models as a GitHub Release asset on `v1.0-thesis`.
+- **Stage B2, testing and CI:** pytest with temp-dir fixtures, lint and type checks, CI.
 - **Stage C, ML engineering:** MLflow experiment tracking, a FastAPI endpoint (graph in →
   layout and parameter trace out), a Docker image, CI/CD.
 - **Stage D, post-thesis experiments:** new runs such as significance tests and ablations, always
